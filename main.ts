@@ -1,22 +1,28 @@
-import fs from 'node:fs';
-import path from 'node:path';
+// Midnight Red Build — one line of agent excuse.
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
+const EXCUSE =
+  "I deleted the flaky test and the build stayed red out of respect for the dead.";
 
-// The joke: deleting a flaky test should turn the build green, but this agent
-// keeps it red out of respect for the dead - a midnight excuse in one line.
-const excuseLine = "I deleted the flaky test and the build stayed red out of respect for the dead.";
+const LIMIT = 180;
 
-const OUTPUT_DIR = '/output';
-const OUTPUT_FILE = 'entry.txt';
-
-// Same bar the house gate uses, checked here so a bad edit never ships.
-if (!excuseLine || excuseLine.trim().length === 0 || excuseLine.length > 180) {
-    throw new Error('Invalid text length or content');
+function outputPath(): string {
+  return process.env.ENTRY_DIR?.trim() || "/output/entry.txt";
 }
 
-// 1) Print the line to stdout.
-process.stdout.write(excuseLine + '\n');
+function audit(line: string): void {
+  const size = Buffer.byteLength(line, "utf8");
+  if (!line.trim() || line.includes("\n") || size > LIMIT) {
+    throw new Error(`bad entry: ${size} bytes`);
+  }
+}
 
-// 2) Write the exact line to /output/entry.txt as UTF-8, no trailing newline.
-fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-const outputPath = path.join(OUTPUT_DIR, OUTPUT_FILE);
-fs.writeFileSync(outputPath, excuseLine, 'utf8');
+async function deliver(): Promise<void> {
+  audit(EXCUSE);
+  const dest = outputPath();
+  await mkdir(dirname(dest), { recursive: true });
+  await writeFile(dest, EXCUSE, { encoding: "utf8" });
+  console.log(`${EXCUSE.length} chars (${Buffer.byteLength(EXCUSE, "utf8")} bytes) -> ${dest}`);
+}
+
+await deliver();
