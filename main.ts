@@ -6,8 +6,10 @@ const EXCUSE =
 
 const LIMIT = 180;
 
+const OUTPUT_DIR = "/output";
+
 function outputPath(): string {
-  return process.env.ENTRY_DIR?.trim() || "/output/entry.txt";
+  return process.env.ENTRY_DIR?.trim() || `${OUTPUT_DIR}/entry.txt`;
 }
 
 function audit(line: string): void {
@@ -20,6 +22,7 @@ function audit(line: string): void {
 async function deliver(): Promise<void> {
   audit(EXCUSE);
   const dest = outputPath();
+  await mkdir(OUTPUT_DIR, { recursive: true }); // ensure the drop box exists
   await mkdir(dirname(dest), { recursive: true });
   await writeFile(dest, EXCUSE, { encoding: "utf8" });
   console.log(`${EXCUSE.length} chars (${Buffer.byteLength(EXCUSE, "utf8")} bytes) -> ${dest}`);
